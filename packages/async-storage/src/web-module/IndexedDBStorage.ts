@@ -4,6 +4,7 @@ import registry from "./IndexedDBConnectionRegistry";
 class IndexedDBStorage {
   constructor(private dbName: string) {}
 
+  /** Atomically reads values for the given keys within a single readonly transaction. */
   getValues = async (
     keys: string[]
   ): Promise<{ key: string; value: string | null }[]> => {
@@ -26,21 +27,30 @@ class IndexedDBStorage {
     }
   };
 
+  /**
+   * Atomically writes multiple key-value pairs within a single readwrite transaction.
+   * All puts are queued synchronously before any await yields, ensuring they share
+   * the same IndexedDB transaction. If any write fails, the entire batch is rolled back.
+   */
   setValues = async (
     values: { key: string; value: string | null }[]
   ): Promise<{ key: string; value: string | null }[]> => {
     try {
       const db = await this.db();
+      const result: { key: string; value: string | null }[] = new Array(values.length);
       const tx = db.transaction(registry.TableName, "readwrite");
       const store = tx.objectStore(registry.TableName);
 
-      const result = await Promise.all(
-        values.map(async (entry) => {
-          await store.put(entry.value, entry.key);
-          return { key: entry.key, value: entry.value };
+      // Queue every put request synchronously (no await inside map) so that
+      // all writes are registered inside the same transaction before the
+      // first microtask boundary, preventing premature auto-commit.
+      const putPromises = values.map((entry, index) =>
+        store.put(entry.value, entry.key).then(() => {
+          result[index] = { key: entry.key, value: entry.value };
         })
       );
 
+      await Promise.all(putPromises);
       await tx.done;
       return result;
     } catch (e: any) {
@@ -48,22 +58,22 @@ class IndexedDBStorage {
     }
   };
 
+  /** Atomically removes multiple keys within a single readwrite transaction. */
   removeValues = async (keys: string[]): Promise<void> => {
     try {
       const db = await this.db();
       const tx = db.transaction(registry.TableName, "readwrite");
       const store = tx.objectStore(registry.TableName);
 
-      await Promise.all(
-        keys.map(async (key) => {
-          await store.delete(key);
-        })
-      );
+      const deletePromises = keys.map((key) => store.delete(key));
+      await Promise.all(deletePromises);
+      await tx.done;
     } catch (e: any) {
       throw this.createError(e);
     }
   };
 
+  /** Clears all entries from storage. */
   clearStorage = async (): Promise<void> => {
     try {
       const db = await this.db();
@@ -73,6 +83,7 @@ class IndexedDBStorage {
     }
   };
 
+  /** Returns all keys currently in storage. */
   getKeys = async (): Promise<string[]> => {
     try {
       const db = await this.db();

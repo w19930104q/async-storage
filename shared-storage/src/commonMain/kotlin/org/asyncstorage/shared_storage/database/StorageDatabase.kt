@@ -17,7 +17,6 @@ internal interface StorageDao {
     @Query("SELECT * FROM entries WHERE `key` IN (:keys)")
     fun getValuesFlow(keys: List<String>): Flow<List<StorageEntry>>
 
-    @Transaction
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun setValues(entries: List<StorageEntry>)
 

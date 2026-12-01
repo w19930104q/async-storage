@@ -145,6 +145,12 @@ class LegacyAsyncStorageWebImpl implements AsyncStorage {
     }, {});
   };
 
+  /**
+   * Writes multiple key-value pairs. Note: localStorage does not support
+   * transactions, so this batch is not atomic. If an error occurs partway
+   * through, some keys may be persisted while others are not.
+   * Migrate to the v3 IndexedDB-backed createAsyncStorage for atomic batches.
+   */
   setMany = async (entries: Record<string, string>): Promise<void> => {
     Object.entries(entries).forEach(([key, value]) => {
       this.storage.setItem(key, value);
