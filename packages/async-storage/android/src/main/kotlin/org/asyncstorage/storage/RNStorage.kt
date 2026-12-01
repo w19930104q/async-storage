@@ -72,7 +72,9 @@ private fun <T> CoroutineScope.lunchWithRejection(promise: Promise, block: suspe
             if (e is StorageException) {
                 userInfo =
                     Arguments.createMap().also {
-                        if (e is StorageException.SqliteException) {
+                        if (e is StorageException.QuotaExceededException) {
+                            it.putString("type", "QuotaExceededException")
+                        } else if (e is StorageException.SqliteException) {
                             it.putString("type", "SqliteException")
                         } else {
                             it.putString("type", "OtherException")

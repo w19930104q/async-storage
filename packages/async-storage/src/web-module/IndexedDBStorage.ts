@@ -1,6 +1,24 @@
 import { AsyncStorageError } from "../AsyncStorageError";
 import registry from "./IndexedDBConnectionRegistry";
 
+function isQuotaExceededError(e: any): boolean {
+  if (e instanceof DOMException && e.name === "QuotaExceededError") {
+    return true;
+  }
+  // Some browsers may wrap it; check the message for quota-related keywords
+  if (e?.message && typeof e.message === "string") {
+    const msg = e.message.toLowerCase();
+    if (
+      msg.includes("quota") ||
+      msg.includes("quota_exceeded") ||
+      msg.includes("storage full")
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
 class IndexedDBStorage {
   constructor(private dbName: string) {}
 
@@ -88,6 +106,13 @@ class IndexedDBStorage {
     if (e instanceof AsyncStorageError) {
       return e;
     }
+
+    if (isQuotaExceededError(e)) {
+      return AsyncStorageError.quotaExceededError(
+        e?.message ?? "Storage quota exceeded"
+      );
+    }
+
     return AsyncStorageError.jsError(
       e?.message ?? `IndexedDB error: ${e}`,
       AsyncStorageError.Type.WebStorageError

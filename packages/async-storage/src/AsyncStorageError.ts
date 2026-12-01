@@ -1,5 +1,11 @@
 enum AsyncStorageErrorType {
   /**
+   * Storage quota exceeded — the platform cannot allocate more space.
+   * Callers can check `type === AsyncStorageError.Type.QuotaExceededError`.
+   */
+  QuotaExceededError = "QuotaExceededError",
+
+  /**
    * Related to RN Native module itself, ex. not initialized or null at app boot
    */
   NativeModuleError = "NativeModuleError",
@@ -57,6 +63,9 @@ export class AsyncStorageError extends Error {
       case "SqliteException":
         errorType = AsyncStorageErrorType.SqliteStorageError;
         break;
+      case "QuotaExceededException":
+        errorType = AsyncStorageErrorType.QuotaExceededError;
+        break;
       case "OtherException":
       case "LegacyStorageException":
         errorType = AsyncStorageErrorType.OtherStorageError;
@@ -64,6 +73,13 @@ export class AsyncStorageError extends Error {
     }
 
     return new AsyncStorageError(error.message, errorType);
+  }
+
+  static quotaExceededError(message: string): AsyncStorageError {
+    return new AsyncStorageError(
+      message,
+      AsyncStorageErrorType.QuotaExceededError
+    );
   }
 
   static jsError(
@@ -112,6 +128,12 @@ function getNativeError(e: unknown): AsyncStorageNativeError | null {
         message: e.message,
       };
     }
+    case "QuotaExceededException": {
+      return {
+        type: "QuotaExceededException",
+        message: e.message,
+      };
+    }
   }
 
   return null;
@@ -119,7 +141,7 @@ function getNativeError(e: unknown): AsyncStorageNativeError | null {
 
 type AsyncStorageNativeError = {
   message: string;
-  type: "SqliteException" | "OtherException" | "LegacyStorageException";
+  type: "SqliteException" | "OtherException" | "LegacyStorageException" | "QuotaExceededException";
 };
 
 type PotentialNativeError = {

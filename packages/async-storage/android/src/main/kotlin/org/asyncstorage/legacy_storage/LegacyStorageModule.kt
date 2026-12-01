@@ -1,6 +1,7 @@
 package org.asyncstorage.legacy_storage
 
 import android.content.Context
+import androidx.sqlite.SQLiteException
 import com.facebook.react.bridge.Arguments
 import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
@@ -76,7 +77,10 @@ class LegacyStorageModule(reactContext: ReactApplicationContext) : CoroutineScop
 internal fun createExceptionHandler(promise: Promise): CoroutineExceptionHandler {
     return CoroutineExceptionHandler { _, throwable ->
         val error = Arguments.createMap()
-        error.putString("type", "LegacyStorageException")
+        error.putString(
+            "type",
+            if (isQuotaExceeded(throwable)) "QuotaExceededException" else "LegacyStorageException"
+        )
         error.putString(
             "message",
             throwable.message
@@ -86,4 +90,29 @@ internal fun createExceptionHandler(promise: Promise): CoroutineExceptionHandler
 
         promise.reject(code = "AsyncStorageError", throwable, userInfo = error)
     }
+}
+
+private fun isQuotaExceeded(throwable: Throwable): Boolean {
+    // Check for SQLITE_FULL via SQLiteException
+    if (throwable is SQLiteException) {
+        val msg = throwable.message ?: return false
+        if (msg.contains("database or disk is full", ignoreCase = true) ||
+            msg.contains("(code 13)") ||
+            msg.contains("SQLITE_FULL")
+        ) {
+            return true
+        }
+    }
+    // Walk the cause chain for android.database.sqlite.SQLiteFullException
+    var cause: Throwable? = throwable.cause
+    while (cause != null) {
+        val causeName = cause::class.qualifiedName ?: ""
+        if (causeName.contains("SQLiteFullException") ||
+            causeName.contains("SQLiteDiskIOException")
+        ) {
+            return true
+        }
+        cause = cause.cause
+    }
+    return false
 }

@@ -108,7 +108,10 @@
                 return nil
             }
 
-            if exception is StorageException.SqliteException {
+            if exception is StorageException.QuotaExceededException {
+                return NSError(domain: "QuotaExceededException", code: 0, userInfo: [NSLocalizedDescriptionKey: exception.message ?? exception.description(), "type": "QuotaExceededException"])
+
+            } else if exception is StorageException.SqliteException {
                 return NSError(domain: "SqliteException", code: 0, userInfo: [NSLocalizedDescriptionKey: exception.message ?? exception.description(), "type": "SqliteException"])
 
             } else if exception is StorageException.OtherException {
