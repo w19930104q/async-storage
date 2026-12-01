@@ -18,7 +18,7 @@ import org.asyncstorage.shared_storage.database.StorageEntry
  * row level, non-observed requested keys will trigger emits. Therefor, flow returned has
  * .distinctUntilChanged to mimic row level update.
  */
-internal class SharedStorageImpl(val database: StorageDatabase, files: DatabaseFiles) :
+internal class SharedStorageImpl(val database: StorageDatabase, private val files: DatabaseFiles) :
     SharedStorage {
 
     private val storage = database.storageDao()
@@ -62,4 +62,11 @@ internal class SharedStorageImpl(val database: StorageDatabase, files: DatabaseF
         }
     }
 
+
+    override fun close() {
+        if (database.isOpen()) {
+            log.i { "Closing storage at ${files.directoryAbsolutePath}" }
+            database.close()
+        }
+    }
 }

@@ -31,6 +31,13 @@ interface SharedStorage {
 
     @Throws(StorageException::class, CancellationException::class)
     suspend fun clear()
+
+    /**
+     * Closes the underlying database connection and releases resources.
+     * After closing, any pending or future operations should be rejected.
+     * Only used during database upgrade to swap connections.
+     */
+    fun close()
 }
 
 expect fun SharedStorage(context: PlatformContext, databaseName: String): SharedStorage
