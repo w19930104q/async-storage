@@ -35,7 +35,13 @@ internal interface StorageDao {
 
     @Query("SELECT `key` FROM entries") fun getKeysFlow(): Flow<List<String>>
 
-    @Transaction @Query("DELETE FROM entries") suspend fun clear()
+    @Transaction
+    suspend fun clear() {
+        deleteAllEntries()
+    }
+
+    @Query("DELETE FROM entries")
+    suspend fun deleteAllEntries()
 }
 
 @Database(entities = [StorageEntry::class], version = DATABASE_VERSION, exportSchema = true)

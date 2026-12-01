@@ -8,6 +8,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
@@ -103,6 +104,101 @@ class SharedStorageTest : TestRunner() {
         assertEquals(items.size, storage.getKeys().size)
         storage.clear()
         assertEquals(0, storage.getKeys().size)
+    }
+
+    @Test
+    fun `clear emits atomically via key flow with no intermediate partial state`() = runTest {
+        val items = listOf(
+            Entry("k1", "v1"),
+            Entry("k2", "v2"),
+            Entry("k3", "v3"),
+            Entry("k4", "v4"),
+            Entry("k5", "v5"),
+        )
+        storage.setValues(items)
+
+        storage.getKeysFlow().test {
+            var emission = awaitItem()
+            assertEquals(5, emission.size, "initial emission should have all 5 keys")
+
+            storage.clear()
+
+            emission = awaitItem()
+            assertEquals(0, emission.size, "final emission should be empty after clear")
+
+            delay(500.milliseconds)
+            expectNoEvents()
+        }
+    }
+
+    @Test
+    fun `clear emits atomically via values flow with no intermediate partial state`() = runTest {
+        val items = listOf(
+            Entry("k1", "v1"),
+            Entry("k2", "v2"),
+            Entry("k3", "v3"),
+            Entry("k4", "v4"),
+            Entry("k5", "v5"),
+        )
+        storage.setValues(items)
+
+        val keys = items.map { it.key }
+        storage.getValuesFlow(keys).test {
+            var emission = awaitItem()
+            assertEquals(5, emission.size, "initial emission should have all 5 entries")
+            assertEquals(items, emission, "initial values should match")
+
+            storage.clear()
+
+            emission = awaitItem()
+            assertEquals(5, emission.size, "final emission should still have 5 entries (all null)")
+            emission.forEach { entry ->
+                assertNull(entry.value, "all values should be null after clear")
+            }
+
+            delay(500.milliseconds)
+            expectNoEvents()
+        }
+    }
+
+    @Test
+    fun `read full snapshot after clear success returns empty`() = runTest {
+        val items = listOf(
+            Entry("k1", "v1"),
+            Entry("k2", "v2"),
+            Entry("k3", "v3"),
+        )
+        storage.setValues(items)
+        assertEquals(3, storage.getKeys().size)
+
+        storage.clear()
+
+        val keys = storage.getKeys()
+        assertEquals(0, keys.size, "keys should be empty after clear")
+
+        val values = storage.getValues(items.map { it.key })
+        assertEquals(3, values.size, "should return requested count")
+        values.forEach { entry ->
+            assertNull(entry.value, "each value should be null after clear")
+        }
+    }
+
+    @Test
+    fun `clear is idempotent and can be retried`() = runTest {
+        val items = listOf(Entry("k1", "v1"), Entry("k2", "v2"))
+        storage.setValues(items)
+        assertEquals(2, storage.getKeys().size)
+
+        storage.clear()
+        assertEquals(0, storage.getKeys().size)
+
+        storage.clear()
+        assertEquals(0, storage.getKeys().size, "second clear on empty storage should succeed")
+
+        storage.setValues(items)
+        assertEquals(2, storage.getKeys().size)
+        storage.clear()
+        assertEquals(0, storage.getKeys().size, "clear after re-populate should succeed")
     }
 
     @Test
