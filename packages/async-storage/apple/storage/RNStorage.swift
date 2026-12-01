@@ -36,6 +36,19 @@
         }
 
         @objc
+        public func merge(
+            values: [[String: String]],
+            resolver: @escaping RCTPromiseResolveBlock,
+            rejecter: @escaping RCTPromiseRejectBlock
+        ) {
+            runWithReject(rejecter) {
+                let entries = try values.map { entry in try Entry.fromRNValue(rnValue: entry) }
+                let result = try await self.db.mergeValues(entries: entries)
+                resolver(result.map { entry in entry.toRNValue() })
+            }
+        }
+
+        @objc
         public func remove(
             keys: [String],
             resolver: @escaping RCTPromiseResolveBlock,

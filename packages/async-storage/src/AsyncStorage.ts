@@ -21,6 +21,26 @@ export interface AsyncStorage {
   setItem(key: string, value: string): Promise<void>;
 
   /**
+   * Deep-merges a JSON object value into storage.
+   *
+   * If the key does not exist or its current value is null, the new value is
+   * stored directly.  If both the existing and new values are JSON objects they
+   * are deep-merged: keys present only in the old value are preserved, keys in
+   * the new value overwrite old keys, and nested objects are recursively merged.
+   * Non-object values (strings, numbers, booleans, null) are overwritten.
+   *
+   * The read of the current value and the merged write happen atomically within
+   * a single storage transaction so that concurrent merges from other panels
+   * never lose data.
+   *
+   * @param key - The key identifying the JSON object to merge into.
+   * @param value - A stringified JSON object whose fields will be merged.
+   * @returns A Promise that resolves once the merge is committed.
+   * @throws {@link AsyncStorageError} if the operation fails.
+   */
+  mergeItem(key: string, value: string): Promise<void>;
+
+  /**
    * Removes an item from storage.
    * @param key - The key of the item to remove.
    * @returns A Promise that resolves once the key has been removed.
@@ -44,6 +64,19 @@ export interface AsyncStorage {
    * @throws {@link AsyncStorageError} if writing fails.
    */
   setMany(entries: Record<string, string>): Promise<void>;
+
+  /**
+   * Deep-merges multiple JSON object values into storage atomically.
+   *
+   * Behaves identically to {@link mergeItem} for each key-value pair, and all
+   * merges are committed within a single transaction.
+   *
+   * @param entries - An object whose keys identify stored JSON objects and whose
+   *   values are stringified JSON objects whose fields will be merged.
+   * @returns A Promise that resolves once all merges are committed.
+   * @throws {@link AsyncStorageError} if any merge fails (no partial writes).
+   */
+  mergeMany(entries: Record<string, string>): Promise<void>;
 
   /**
    * Removes multiple items from storage.

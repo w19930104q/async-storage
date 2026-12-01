@@ -77,6 +77,22 @@ class LegacyAsyncStorageImpl implements AsyncStorage {
     }
   };
 
+  mergeItem = async (key: string, value: string): Promise<void> => {
+    try {
+      await new Promise<void>((resolve, reject) => {
+        this.db.multiMerge([[key, value]], (errors) => {
+          const error = this.getError(errors);
+          if (error) {
+            return reject(error);
+          }
+          resolve();
+        });
+      });
+    } catch (e) {
+      throw AsyncStorageError.nativeError(e);
+    }
+  };
+
   removeItem = async (key: string): Promise<void> => {
     try {
       await new Promise<void>((resolve, reject) => {
@@ -118,6 +134,22 @@ class LegacyAsyncStorageImpl implements AsyncStorage {
     try {
       await new Promise<void>((resolve, reject) => {
         this.db.multiSet(Object.entries(entries), (errors) => {
+          const error = this.getError(errors);
+          if (error) {
+            return reject(error);
+          }
+          resolve();
+        });
+      });
+    } catch (e) {
+      throw AsyncStorageError.nativeError(e);
+    }
+  };
+
+  mergeMany = async (entries: Record<string, string>): Promise<void> => {
+    try {
+      await new Promise<void>((resolve, reject) => {
+        this.db.multiMerge(Object.entries(entries), (errors) => {
           const error = this.getError(errors);
           if (error) {
             return reject(error);

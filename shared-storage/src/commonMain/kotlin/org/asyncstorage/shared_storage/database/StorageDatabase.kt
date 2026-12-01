@@ -2,6 +2,7 @@ package org.asyncstorage.shared_storage.database
 
 import androidx.room.*
 import kotlinx.coroutines.flow.Flow
+import org.asyncstorage.shared_storage.JsonMerge
 
 private const val DATABASE_VERSION = 1
 
@@ -24,6 +25,27 @@ internal interface StorageDao {
     @Transaction
     suspend fun setValuesAndGet(entries: List<StorageEntry>): List<StorageEntry> {
         setValues(entries)
+        return getValues(entries.map { it.key })
+    }
+
+    @Transaction
+    suspend fun mergeValues(entries: List<StorageEntry>): List<StorageEntry> {
+        val currentDbEntries = getValues(entries.map { it.key })
+        val lookup = currentDbEntries.associateBy { it.key }
+
+        val merged = entries.map { newEntry ->
+            val oldEntry = lookup[newEntry.key]
+            if (oldEntry == null || oldEntry.value == null) {
+                newEntry
+            } else {
+                val mergedValue = JsonMerge.merge(
+                    oldEntry.value,
+                    newEntry.value
+                )
+                newEntry.copy(value = mergedValue)
+            }
+        }
+        setValues(merged)
         return getValues(entries.map { it.key })
     }
 

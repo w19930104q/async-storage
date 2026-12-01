@@ -40,6 +40,13 @@ class RNStorage(
             promise.resolve(result)
         }
 
+    fun merge(values: ReadableArray, promise: Promise) =
+        scope.lunchWithRejection(promise) {
+            val entries = values.toEntryList()
+            val result = db.mergeValues(entries).toRNResults()
+            promise.resolve(result)
+        }
+
     fun remove(keys: ReadableArray, promise: Promise) =
         scope.lunchWithRejection(promise) {
             db.removeValues(keys.toKeyList())

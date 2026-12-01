@@ -12,6 +12,11 @@ export interface Spec extends TurboModule {
     values: { key: string; value: string | null }[]
   ) => Promise<{ key: string; value: string | null }[]>;
 
+  mergeValues: (
+    dbName: string,
+    values: { key: string; value: string | null }[]
+  ) => Promise<{ key: string; value: string | null }[]>;
+
   removeValues: (dbName: string, keys: string[]) => Promise<void>;
 
   getKeys: (dbName: string) => Promise<string[]>;

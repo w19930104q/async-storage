@@ -37,6 +37,17 @@ RCT_EXPORT_METHOD(setValues
     [db setWithValues:values resolver:resolve rejecter:reject];
 }
 
+RCT_EXPORT_METHOD(mergeValues
+                  : (nonnull NSString *)dbName values
+                  : (nonnull NSArray<NSDictionary *> *)values resolve
+                  : (nonnull RCTPromiseResolveBlock)resolve reject
+                  : (nonnull RCTPromiseRejectBlock)reject)
+{
+
+    RNStorage *db = [StorageRegistry.shared getRNStorageWithDbName:dbName];
+    [db mergeWithValues:values resolver:resolve rejecter:reject];
+}
+
 RCT_EXPORT_METHOD(removeValues
                   : (nonnull NSString *)dbName keys
                   : (nonnull NSArray *)keys resolve

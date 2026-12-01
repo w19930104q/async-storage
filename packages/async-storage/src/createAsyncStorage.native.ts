@@ -62,6 +62,14 @@ class AsyncStorageImpl implements AsyncStorage {
     }
   };
 
+  mergeItem = async (key: string, value: string): Promise<void> => {
+    try {
+      await this.db.mergeValues(this.dbName, [{ key, value }]);
+    } catch (e) {
+      throw AsyncStorageError.nativeError(e);
+    }
+  };
+
   removeItem = async (key: string): Promise<void> => {
     try {
       await this.db.removeValues(this.dbName, [key]);
@@ -86,6 +94,17 @@ class AsyncStorageImpl implements AsyncStorage {
   setMany = async (entries: Record<string, string>): Promise<void> => {
     try {
       await this.db.setValues(
+        this.dbName,
+        Object.entries(entries).map(([key, value]) => ({ key, value }))
+      );
+    } catch (e) {
+      throw AsyncStorageError.nativeError(e);
+    }
+  };
+
+  mergeMany = async (entries: Record<string, string>): Promise<void> => {
+    try {
+      await this.db.mergeValues(
         this.dbName,
         Object.entries(entries).map(([key, value]) => ({ key, value }))
       );

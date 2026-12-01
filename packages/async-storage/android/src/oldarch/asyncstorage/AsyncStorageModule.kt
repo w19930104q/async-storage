@@ -28,6 +28,11 @@ class AsyncStorageModule(private val reactContext: ReactApplicationContext) :
     }
 
     @ReactMethod
+    fun mergeValues(db: String, values: ReadableArray, promise: Promise) {
+        StorageRegistry.getRNStorage(reactContext, db).run { merge(values, promise) }
+    }
+
+    @ReactMethod
     fun removeValues(db: String, keys: ReadableArray, promise: Promise) {
         StorageRegistry.getRNStorage(reactContext, db).run { remove(keys, promise) }
     }

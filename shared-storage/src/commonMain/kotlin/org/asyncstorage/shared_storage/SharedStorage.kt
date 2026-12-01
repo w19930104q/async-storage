@@ -21,6 +21,9 @@ interface SharedStorage {
     suspend fun setValues(entries: List<Entry>): List<Entry>
 
     @Throws(StorageException::class, CancellationException::class)
+    suspend fun mergeValues(entries: List<Entry>): List<Entry>
+
+    @Throws(StorageException::class, CancellationException::class)
     suspend fun removeValues(keys: List<String>)
 
     @Throws(StorageException::class, CancellationException::class)

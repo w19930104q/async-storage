@@ -44,6 +44,12 @@ internal class SharedStorageImpl(val database: StorageDatabase, files: DatabaseF
             storage.setValuesAndGet(values).toRequestedEntry(entries.map { it.key })
         }
 
+    override suspend fun mergeValues(entries: List<Entry>): List<Entry> =
+        catchStorageException(log) {
+            val values = entries.map(Entry::toStorageEntry)
+            storage.mergeValues(values).toRequestedEntry(entries.map { it.key })
+        }
+
     override suspend fun removeValues(keys: List<String>) =
         catchStorageException(log) { storage.removeValues(keys) }
 
